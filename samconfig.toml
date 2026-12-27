@@ -1,0 +1,36 @@
+version = 0.1
+
+# Un perfil por ambiente. Deploy:  sam deploy --config-env dev|qa|prod
+
+[dev.deploy.parameters]
+stack_name = "lambda-titan-attendance-dev"
+resolve_s3 = true
+s3_prefix = "lambda-titan-attendance-dev"
+region = "us-east-1"
+confirm_changeset = true
+capabilities = "CAPABILITY_IAM"
+disable_rollback = true
+image_repositories = []
+parameter_overrides = "Environment=dev"
+
+[qa.deploy.parameters]
+stack_name = "lambda-titan-attendance-qa"
+resolve_s3 = true
+s3_prefix = "lambda-titan-attendance-qa"
+region = "us-east-1"
+confirm_changeset = true
+capabilities = "CAPABILITY_IAM"
+disable_rollback = true
+image_repositories = []
+parameter_overrides = "Environment=qa"
+
+[prod.deploy.parameters]
+stack_name = "lambda-titan-attendance-prod"
+resolve_s3 = true
+s3_prefix = "lambda-titan-attendance-prod"
+region = "us-east-1"
+confirm_changeset = true
+capabilities = "CAPABILITY_IAM"
+disable_rollback = false
+image_repositories = []
+parameter_overrides = "Environment=prod"

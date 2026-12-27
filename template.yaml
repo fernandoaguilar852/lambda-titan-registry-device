@@ -1,0 +1,143 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Lambda de Registro Biometrico (ZKTeco + camaras ANPR) - Sistema Control de Tiempos TITAN
+
+Parameters:
+  Environment:
+    Type: String
+    Default: dev
+    AllowedValues: [dev, qa, prod]
+    Description: Ambiente de despliegue (sufijo de las tablas y del stack)
+  JwtSecret:
+    Type: String
+    NoEcho: true
+    Default: 'titanllavesecret2026**tokenauth'
+    Description: Secreto para verificar el JWT (mismo que firma la Lambda de auth)
+  S3BucketMedia:
+    Type: String
+    Default: 'titan-dev-hidrasoft'
+    Description: Bucket S3 para fotos de vehiculos/placas. Debe existir antes del deploy.
+
+Resources:
+  BiometricRegistryFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub 'lambdas-titan-registro-biometrico-${Environment}'
+      CodeUri: src/
+      Description: 'Registro Biometrico: dispositivos ZKTeco (entrada/salida de personal) y camaras ANPR (entrada/salida de vehiculos) - Control de Tiempos TITAN'
+      MemorySize: 256
+      Timeout: 15
+      Handler: app.lambdaHandler
+      LoggingConfig:
+        LogFormat: JSON
+        ApplicationLogLevel: ERROR
+        SystemLogLevel: WARN
+      Runtime: nodejs20.x
+      Architectures:
+        - arm64
+      Environment:
+        Variables:
+          DYNAMODB_TABLE_ATTENDANCE: !Sub 'Titan-AttendanceRecords-${Environment}'
+          DYNAMODB_TABLE_EMPLOYEES: !Sub 'Titan-Employees-${Environment}'
+          DYNAMODB_TABLE_CLIENTS: !Sub 'Titan-Clients-${Environment}'
+          DYNAMODB_TABLE_BLACKLIST: !Sub 'Titan-Blacklist-${Environment}'
+          DYNAMODB_TABLE_BIOMETRIC_DEVICES: !Sub 'Titan-BiometricDevices-${Environment}'
+          DYNAMODB_TABLE_VEHICLE_RECORDS: !Sub 'Titan-VehicleRecords-${Environment}'
+          JWT_SECRET: !Ref JwtSecret
+          S3_BUCKET_MEDIA: !Ref S3BucketMedia
+      PackageType: Zip
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Sub 'Titan-AttendanceRecords-${Environment}' }
+        - DynamoDBReadPolicy: { TableName: !Sub 'Titan-Employees-${Environment}' }
+        - DynamoDBReadPolicy: { TableName: !Sub 'Titan-Clients-${Environment}' }
+        - DynamoDBReadPolicy: { TableName: !Sub 'Titan-Blacklist-${Environment}' }
+        - DynamoDBCrudPolicy: { TableName: !Sub 'Titan-BiometricDevices-${Environment}' }
+        - DynamoDBCrudPolicy: { TableName: !Sub 'Titan-VehicleRecords-${Environment}' }
+        - Statement:
+            - Effect: Allow
+              Action:
+                - s3:PutObject
+              Resource: !Sub 'arn:aws:s3:::${S3BucketMedia}/titan/clientes/*'
+        - Statement:
+            - Effect: Allow
+              Action:
+                - logs:CreateLogGroup
+              Resource: !Sub 'arn:aws:logs:${AWS::Region}:${AWS::AccountId}:*'
+            - Effect: Allow
+              Action:
+                - logs:CreateLogStream
+                - logs:PutLogEvents
+              Resource:
+                - !Sub 'arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/lambdas-titan-registro-biometrico-${Environment}:*'
+      Events:
+        # --- CRUD de dispositivos + listado de vehiculos (JWT, REST API /Prod) ---
+        CreateDevice:
+          Type: Api
+          Properties: { Path: /v1/titan/biometrico/devices, Method: POST }
+        ListDevices:
+          Type: Api
+          Properties: { Path: /v1/titan/biometrico/devices, Method: GET }
+        GetDevice:
+          Type: Api
+          Properties: { Path: /v1/titan/biometrico/devices/{sn}, Method: GET }
+        UpdateDevice:
+          Type: Api
+          Properties: { Path: /v1/titan/biometrico/devices/{sn}, Method: PUT }
+        DeleteDevice:
+          Type: Api
+          Properties: { Path: /v1/titan/biometrico/devices/{sn}, Method: DELETE }
+        ListVehicles:
+          Type: Api
+          Properties: { Path: /v1/titan/biometrico/vehiculos, Method: GET }
+        CreateVehicleManual:
+          Type: Api
+          Properties: { Path: /v1/titan/biometrico/vehiculos, Method: POST }
+        UpdateVehicle:
+          Type: Api
+          Properties: { Path: /v1/titan/biometrico/vehiculos/{id}, Method: PUT }
+        DeleteVehicle:
+          Type: Api
+          Properties: { Path: /v1/titan/biometrico/vehiculos/{id}, Method: DELETE }
+        # --- Ingesta de los equipos (SIN JWT) ---
+        # HttpApi (API Gateway v2) con stage $default: la URL NO lleva "/Prod" ni
+        # ningun prefijo de stage. Es imprescindible para el ZKTeco: el equipo
+        # llama siempre a rutas FIJAS (/iclock/cdata, etc.) pegadas a la raiz del
+        # host configurado en su menu "Cloud Server Setting" — no hay forma de
+        # decirle al equipo que anteponga un prefijo. Se agrupa aqui tambien el
+        # push de la camara ANPR por consistencia (un solo host sin stage para
+        # todo lo que "empuja" un dispositivo). Al no indicar ApiId, SAM
+        # crea/reusa un HttpApi implicito propio de esta funcion.
+        IclockCdataGet:
+          Type: HttpApi
+          Properties: { Path: /iclock/cdata, Method: GET }
+        IclockCdataPost:
+          Type: HttpApi
+          Properties: { Path: /iclock/cdata, Method: POST }
+        IclockGetRequest:
+          Type: HttpApi
+          Properties: { Path: /iclock/getrequest, Method: GET }
+        IclockDeviceCmd:
+          Type: HttpApi
+          Properties: { Path: /iclock/devicecmd, Method: POST }
+        VehicleEvent:
+          Type: HttpApi
+          Properties: { Path: /v1/titan/biometrico/vehiculos/evento, Method: POST }
+    Metadata:
+      BuildMethod: esbuild
+      BuildProperties:
+        Minify: true
+        Target: es2020
+        EntryPoints:
+          - app.ts
+
+Outputs:
+  ApiUrl:
+    Value: !Sub 'https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/'
+  IclockBaseUrl:
+    Description: 'URL para configurar en el equipo ZKTeco (Comm > Cloud Server Setting > Server Address = host, Server Port = 443, sin ruta)'
+    Value: !Sub '${ServerlessHttpApi}.execute-api.${AWS::Region}.amazonaws.com'
+  VehicleEventUrl:
+    Description: 'URL para configurar en la camara ANPR (HTTP POST / Alarm Server), agregando ?sn=<id_de_la_camara>'
+    Value: !Sub 'https://${ServerlessHttpApi}.execute-api.${AWS::Region}.amazonaws.com/v1/titan/biometrico/vehiculos/evento'
+  FunctionArn:
+    Value: !GetAtt BiometricRegistryFunction.Arn
