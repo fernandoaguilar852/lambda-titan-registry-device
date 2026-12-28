@@ -33,4 +33,8 @@ export const Keys = {
   vehicleRecordPrefix: (): string => 'RECORD#',
   vehicleGSI1PK: (cid: string, date: string): string => `CLIENT#${cid}#DATE#${date}`,
   vehicleGSI1SK: (ts: string): string => `RECORD#${ts}`,
+
+  // Titan-RegisteredVehicles (solo lectura, misma llave que en
+  // lambda-titan-unidades-vehiculos): PK = CLIENT#{cid}#REGVEHICLE#{placa}, SK = METADATA.
+  regVehiclePK: (cid: string, plate: string): string => `CLIENT#${cid}#REGVEHICLE#${plate}`,
 };

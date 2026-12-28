@@ -43,6 +43,7 @@ Resources:
           DYNAMODB_TABLE_BLACKLIST: !Sub 'Titan-Blacklist-${Environment}'
           DYNAMODB_TABLE_BIOMETRIC_DEVICES: !Sub 'Titan-BiometricDevices-${Environment}'
           DYNAMODB_TABLE_VEHICLE_RECORDS: !Sub 'Titan-VehicleRecords-${Environment}'
+          DYNAMODB_TABLE_REGISTERED_VEHICLES: !Sub 'Titan-RegisteredVehicles-${Environment}'
           JWT_SECRET: !Ref JwtSecret
           S3_BUCKET_MEDIA: !Ref S3BucketMedia
       PackageType: Zip
@@ -53,6 +54,7 @@ Resources:
         - DynamoDBReadPolicy: { TableName: !Sub 'Titan-Blacklist-${Environment}' }
         - DynamoDBCrudPolicy: { TableName: !Sub 'Titan-BiometricDevices-${Environment}' }
         - DynamoDBCrudPolicy: { TableName: !Sub 'Titan-VehicleRecords-${Environment}' }
+        - DynamoDBReadPolicy: { TableName: !Sub 'Titan-RegisteredVehicles-${Environment}' }
         - Statement:
             - Effect: Allow
               Action:

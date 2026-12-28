@@ -32,6 +32,13 @@ export interface VehicleRecordItemDTO {
   // Si lo registro/edito una PERSONA desde el portal (sin camara), aqui queda su
   // usuarioId (trazabilidad). null cuando el origen es la camara.
   created_by: string | null;
+  // true si la placa estaba en el catalogo Titan-RegisteredVehicles (empleado o
+  // Unidad dueños) al momento del evento — false = vehiculo "visitante" (no
+  // registrado). Se resuelve una sola vez al crear el registro (no se
+  // recalcula despues, es una foto del momento).
+  is_registered: boolean;
+  owner_type: string | null; // 'employee' | 'unit', si is_registered=true
+  owner_id: string | null;
   notes: string | null;
   created_at: string;
 }

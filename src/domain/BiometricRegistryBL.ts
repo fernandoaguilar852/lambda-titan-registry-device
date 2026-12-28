@@ -23,6 +23,7 @@ import { IAttendanceRepository } from '../repositories/IAttendanceRepository';
 import { IClientRepository } from '../repositories/IClientRepository';
 import { IBlacklistCheckRepository } from '../repositories/IBlacklistCheckRepository';
 import { IVehicleRepository } from '../repositories/IVehicleRepository';
+import { IRegisteredVehicleRepository } from '../repositories/IRegisteredVehicleRepository';
 import {
   CreateDeviceRequestDTO,
   UpdateDeviceRequestDTO,
@@ -63,6 +64,7 @@ export class BiometricRegistryBL implements IBiometricRegistryBL {
     private readonly clientRepo: IClientRepository,
     private readonly vehicleRepo: IVehicleRepository,
     private readonly blacklistRepo?: IBlacklistCheckRepository,
+    private readonly registeredVehicleRepo?: IRegisteredVehicleRepository,
   ) {}
 
   // ── Dispositivos ──────────────────────────────────────────────────────────
@@ -236,6 +238,8 @@ export class BiometricRegistryBL implements IBiometricRegistryBL {
       console.error('Error subiendo foto de vehiculo a S3:', e);
     }
 
+    const registered = await this.registeredVehicleRepo?.getByPlate(clientId, plate);
+
     const item: VehicleRecordItemDTO = {
       PK: Keys.vehiclePK(clientId, plate),
       SK: Keys.vehicleSK(now, id),
@@ -252,6 +256,9 @@ export class BiometricRegistryBL implements IBiometricRegistryBL {
       plate_photo_url: platePhotoUrl,
       device_sn: sn,
       created_by: null, // origen: camara (no una persona)
+      is_registered: !!registered,
+      owner_type: registered?.owner_type ?? null,
+      owner_id: registered?.owner_id ?? null,
       notes: null,
       created_at: now,
     };
@@ -283,6 +290,7 @@ export class BiometricRegistryBL implements IBiometricRegistryBL {
 
     const now = new Date().toISOString();
     const id = randomUUID();
+    const registered = await this.registeredVehicleRepo?.getByPlate(clientId, plate);
     const item: VehicleRecordItemDTO = {
       PK: Keys.vehiclePK(clientId, plate),
       SK: Keys.vehicleSK(now, id),
@@ -299,6 +307,9 @@ export class BiometricRegistryBL implements IBiometricRegistryBL {
       plate_photo_url: null,
       device_sn: null, // sin camara: registro manual
       created_by: createdBy,
+      is_registered: !!registered,
+      owner_type: registered?.owner_type ?? null,
+      owner_id: registered?.owner_id ?? null,
       notes: data.notes?.trim() || null,
       created_at: now,
     };

@@ -16,6 +16,7 @@ process.env.DYNAMODB_TABLE_CLIENTS = process.env.DYNAMODB_TABLE_CLIENTS ?? 'Tita
 process.env.DYNAMODB_TABLE_BLACKLIST = process.env.DYNAMODB_TABLE_BLACKLIST ?? 'Titan-Blacklist-dev';
 process.env.DYNAMODB_TABLE_BIOMETRIC_DEVICES = process.env.DYNAMODB_TABLE_BIOMETRIC_DEVICES ?? 'Titan-BiometricDevices-dev';
 process.env.DYNAMODB_TABLE_VEHICLE_RECORDS = process.env.DYNAMODB_TABLE_VEHICLE_RECORDS ?? 'Titan-VehicleRecords-dev';
+process.env.DYNAMODB_TABLE_REGISTERED_VEHICLES = process.env.DYNAMODB_TABLE_REGISTERED_VEHICLES ?? 'Titan-RegisteredVehicles-dev';
 process.env.JWT_SECRET = process.env.JWT_SECRET ?? 'titanllavesecret2026**tokenauth';
 process.env.S3_BUCKET_MEDIA = process.env.S3_BUCKET_MEDIA ?? 'titan-dev-hidrasoft';
 

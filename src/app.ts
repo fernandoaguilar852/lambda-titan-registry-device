@@ -11,6 +11,7 @@ import { AttendanceRepository } from './repositories/AttendanceRepository';
 import { ClientRepository } from './repositories/ClientRepository';
 import { VehicleRepository } from './repositories/VehicleRepository';
 import { BlacklistCheckRepository } from './repositories/BlacklistCheckRepository';
+import { RegisteredVehicleRepository } from './repositories/RegisteredVehicleRepository';
 import { CreateDeviceRequestDTO, UpdateDeviceRequestDTO } from './repositories/dtos/BiometricDeviceDTO';
 import { CreateVehicleManualRequestDTO, UpdateVehicleRequestDTO } from './repositories/dtos/VehicleDTO';
 
@@ -48,6 +49,7 @@ export const lambdaHandler = async (
       new ClientRepository(),
       new VehicleRepository(),
       new BlacklistCheckRepository(),
+      new RegisteredVehicleRepository(),
     );
 
     // --- Endpoint 1: ZKTeco (protocolo ADMS/iClock) — SIN JWT ---

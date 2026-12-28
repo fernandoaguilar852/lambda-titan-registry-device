@@ -17,6 +17,9 @@ export class VehicleMapper {
       plate_photo_url: item.plate_photo_url ?? null,
       device_sn: item.device_sn ?? null,
       created_by: item.created_by ?? null,
+      is_registered: item.is_registered ?? false,
+      owner_type: item.owner_type ?? null,
+      owner_id: item.owner_id ?? null,
       notes: item.notes ?? null,
       created_at: item.created_at,
     };

@@ -18,6 +18,9 @@ const config = {
     blacklist: process.env.DYNAMODB_TABLE_BLACKLIST ?? 'Titan-Blacklist-dev',
     biometricDevices: process.env.DYNAMODB_TABLE_BIOMETRIC_DEVICES ?? 'Titan-BiometricDevices-dev',
     vehicleRecords: process.env.DYNAMODB_TABLE_VEHICLE_RECORDS ?? 'Titan-VehicleRecords-dev',
+    // Solo lectura: catalogo de pertenencia de vehiculos (lambda-titan-unidades-vehiculos),
+    // para marcar el evento de la camara como Registrado o Visitante.
+    registeredVehicles: process.env.DYNAMODB_TABLE_REGISTERED_VEHICLES ?? 'Titan-RegisteredVehicles-dev',
   },
   jwtSecret: process.env.JWT_SECRET ?? 'titanllavesecret2026**tokenauth',
   // Bucket para fotos (foto del vehiculo, recorte de la placa). Keys bajo
